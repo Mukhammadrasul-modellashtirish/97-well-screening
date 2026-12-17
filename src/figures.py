@@ -20,8 +20,8 @@ fig, ax = plt.subplots(figsize=(3.4, 3.9)); ax.set_xlim(0, 10); ax.set_ylim(0.3,
 steps = [
  ('Input', '97 digitised passports: water levels, yield,\ndrawdown, screen, cement, pump, setting depth'),
  ('Step 1', 'Parsing and unit normalisation;\ndecoding of pump designation into Q$_n$, H$_n$'),
- ('Step 2', 'Record linkage by hydraulic signature;\nnear-duplicate and pump-conflict search'),
- ('Step 3', 'Data-consistency rules R1–R5\n(identities and geometric constraints)'),
+ ('Step 2', 'Borehole identity (well number, coordinates);\ntest-data signature, copied-data rule R10'),
+ ('Step 3', 'Input check R0 and consistency rules R1–R5\n(identities and geometric constraints)'),
  ('Step 4', 'Pump–well compatibility rules R6–R9\n(submergence, yield, head reserve)'),
  ('Output', 'Corrected well table, derived T and k,\nflag report for field verification'),
 ]
@@ -55,17 +55,17 @@ fig.savefig(os.path.join(FIG, 'fig2_capacity.png'), dpi=600, bbox_inches='tight'
 
 # ---------- Figure 3: pump-well compatibility map ----------
 p = pd.read_csv(os.path.join(OUT, 'pump_well.csv'))
-p['cls'] = np.where(p.subm < 3, 'sub', np.where(p.util > 1, 'yield', np.where(p.reserve < 25, 'head', 'ok')))
+p['cls'] = np.where(p.subm < 3, 'sub', np.where(p.util > 1, 'yield', np.where(p.reserve < 28.24, 'head', 'ok')))
 g = p.groupby(['util', 'reserve', 'cls']).size().reset_index(name='n')
 fig, ax = plt.subplots(figsize=(3.4, 3.0)); style(ax)
 spec = {'ok': (BLUE, 'o', 'No flag'), 'yield': (ORANGE, 's', 'R8: Q$_n$ > passport yield'),
-        'head': (VIOLET, '^', 'R9: head reserve < 25 m'), 'sub': (RED, 'D', 'R6: submergence < 3 m')}
+        'head': (VIOLET, '^', 'R9: head reserve < 28.24 m'), 'sub': (RED, 'D', 'R6: submergence < 3 m')}
 for k, (c, m, lab) in spec.items():
     s = g[g.cls == k]
     ax.scatter(s.util, s.reserve, s=12 + 9 * s.n, c=c, marker=m, ec='white', lw=0.6, label=f'{lab} ({int(s.n.sum())})', zorder=3)
 for r in g[g.n >= 3].itertuples():
     ax.annotate(f'n={r.n}', (r.util, r.reserve), xytext=(5, 4), textcoords='offset points', fontsize=6.4, color=TXT)
-ax.axvline(1, color=TXT2, lw=0.7, ls='--'); ax.axhline(25, color=TXT2, lw=0.7, ls='--')
+ax.axvline(1, color=TXT2, lw=0.7, ls='--'); ax.axhline(28.24, color=TXT2, lw=0.7, ls='--')
 ax.set_xscale('log'); ax.set_xlim(0.05, 3.5); ax.set_ylim(0, 140)
 ax.set_xticks([0.1, 0.2, 0.5, 1, 2]); ax.set_xticklabels(['0.1', '0.2', '0.5', '1', '2'])
 ax.set_xlabel('Pump nominal flow / passport yield, Q$_n$/Q'); ax.set_ylabel('Head reserve H$_n$ − h$_d$, m')

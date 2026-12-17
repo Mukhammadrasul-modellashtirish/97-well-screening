@@ -14,7 +14,7 @@ import pandas as pd
 TOL_QS = 0.15        # relative tolerance for specific-capacity identity
 TOL_LEN = 0.5        # m, tolerance for level / screen-length balances
 MIN_SUBM = 3.0       # m, minimum pump submergence below dynamic level
-H_DELIVERY = 25.0    # m, head needed above ground to fill a typical elevated tank
+H_DELIVERY = 28.24   # m, inlet of a typical elevated (Rozhnovsky) tank above ground, measured on site
 LOGAN = 1.22         # T = 1.22 Q/s  (Q in m3/d, s in m, T in m2/d)
 
 def load(path):
@@ -66,7 +66,9 @@ def link_records(df):
 
 def rules(df):
     r = pd.DataFrame(index=df.index)
-    qs_calc = df.Q / df.s
+    bad_in = ~(df.Q > 0) | ~(df.s > 0) | ~(df.qs_rep > 0)          # missing, zero or negative inputs
+    r['R0_invalid_input'] = bad_in
+    qs_calc = (df.Q / df.s).where(~bad_in)
     r['R1_spec_capacity'] = (df.qs_rep - qs_calc).abs() / qs_calc > TOL_QS
     r['R1_reciprocal'] = r.R1_spec_capacity & ((df.qs_rep - df.s / df.Q).abs() / (df.s / df.Q) <= TOL_QS)
     r['R2_level_balance'] = ((df.hd - df.hs) - df.s).abs() > TOL_LEN
@@ -78,6 +80,8 @@ def rules(df):
     r['R7_pump_in_screen'] = eq & (df.depth > df.top)
     r['R8_pump_exceeds_yield'] = eq & (df.Qn > df.Q)
     r['R9_head_reserve'] = eq & ((df.Hn - df.hd) < H_DELIVERY)
+    if 'wn' in df:                                                 # identical test data under different well numbers
+        r['R10_copied_test_data'] = df.groupby('sig').wn.transform('nunique') > 1
     return r, qs_calc
 
 def detectors(x, truth):
@@ -112,15 +116,30 @@ def robust(x):
     q1, med, q3 = np.percentile(x, [25, 50, 75])
     return dict(n=int(x.size), q1=float(q1), med=float(med), q3=float(q3), min=float(x.min()), max=float(x.max()))
 
-def main(path, out):
+def attach_ids(df, ids_path):
+    """Borehole identity read from the scanned passports: well number plus coordinates."""
+    ids = pd.read_csv(ids_path, dtype=str)
+    wn = ids.well_no.str.replace('?', '', regex=False).str.upper()
+    loc = (ids.lat.fillna('') + ids.lon.fillna('')).str.replace(r'[^0-9.]', '', regex=True)
+    df = df.copy()
+    df['wn'] = wn.values
+    df['bore'] = (wn + '|' + loc).values
+    df['year'] = pd.to_numeric(ids.year, errors='coerce').values
+    return df
+
+def main(path, out, ids_path=None):
     os.makedirs(out, exist_ok=True)
     df = load(path)
     near, conf = link_records(df)
+    df['sig'] = df['well']
+    if ids_path:
+        df = attach_ids(df, ids_path)
+        df['well'] = df['bore']
     r, qs_calc = rules(df)
     df['qs_calc'] = qs_calc
     flags = r.drop(columns=['R1_reciprocal'])
     df['n_flags'] = flags.sum(axis=1)
-    S = {'records': len(df), 'wells': int(df.well.nunique()),
+    S = {'records': len(df), 'wells': int(df.well.nunique()), 'signatures': int(df.sig.nunique()),
          'equipped_records': int(df.equipped.sum()),
          'equipped_wells': int(df[df.equipped].well.nunique()),
          'near_duplicates': near, 'pump_conflicts': conf,
@@ -168,7 +187,7 @@ def main(path, out):
     pw['reserve'] = pw.Hn - pw.hd
     S['pump_well'] = dict(n=len(pw), util=robust(pw.util), subm=robust(pw.subm), reserve=robust(pw.reserve),
                           util_lt_05=int((pw.util < 0.5).sum()), util_gt_1=int((pw.util > 1).sum()),
-                          subm_lt_3=int((pw.subm < MIN_SUBM).sum()), reserve_lt_25=int((pw.reserve < H_DELIVERY).sum()),
+                          subm_lt_3=int((pw.subm < MIN_SUBM).sum()), reserve_lt_hdel=int((pw.reserve < H_DELIVERY).sum()), h_delivery=H_DELIVERY,
                           reserve_gt_80=int((pw.reserve > 80).sum()),
                           models=pw.pump.value_counts().to_dict())
     df.join(r).to_csv(os.path.join(out, 'records_flags.csv'), index=False)
@@ -179,5 +198,5 @@ def main(path, out):
 
 if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf-8')
-    df, r, wells, pw, S = main(sys.argv[1], sys.argv[2])
+    df, r, wells, pw, S = main(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None)
     print(json.dumps(S, indent=1, ensure_ascii=False, default=str))
