@@ -1,0 +1,10 @@
+{
+  "title": "Borehole passport validation and pump-well screening (code and synthetic data, ICAIIT 2026 paper 62)",
+  "description": "Python code and a synthetic replica of the data for the paper 'Rule-Based Validation and Pump–Well Compatibility Screening of Archival Borehole Passports for Rural Groundwater Supply'. Borehole identity by well number and coordinates, copied-test-data detection, hydraulic consistency rules, pump–well screening rules, controlled error injection with established detectors as baselines, and threshold sensitivity. The real passports belong to a water utility and are not published.",
+  "upload_type": "software",
+  "license": "MIT",
+  "creators": [
+    {"name": "Musajonov, Mukhammadrasul", "affiliation": "Tashkent State Transport University", "orcid": "0009-0002-5613-5134"}
+  ],
+  "keywords": ["groundwater wells", "data quality", "rule-based validation", "error injection", "submersible pump selection"]
+}
