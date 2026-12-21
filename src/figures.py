@@ -45,9 +45,9 @@ ax.fill_between(x, x * 0.85, x * 1.15, color=GRID, lw=0, label='±15 % tolerance
 ax.plot(x, x, color=TXT2, lw=0.8, label='Reported = recomputed')
 ax.plot(x, 1 / x, color=TXT2, lw=0.8, ls='--', label='Reported = s/Q (reciprocal)')
 ok = ~d.R1_spec_capacity; rec = d.R1_reciprocal; oth = d.R1_spec_capacity & ~d.R1_reciprocal
-ax.scatter(d.qs_calc[ok], d.qs_rep[ok], s=16, c=BLUE, ec='white', lw=0.6, label=f'Consistent ({ok.sum()})', zorder=3)
-ax.scatter(d.qs_calc[rec], d.qs_rep[rec], s=22, marker='s', c=ORANGE, ec='white', lw=0.6, label=f'Reciprocal entry ({rec.sum()})', zorder=4)
-ax.scatter(d.qs_calc[oth], d.qs_rep[oth], s=26, marker='^', c=VIOLET, ec='white', lw=0.6, label=f'Other mismatch ({oth.sum()})', zorder=4)
+ax.scatter(d.qs_calc[ok], d.qs_rep[ok], s=16, c=BLUE, ec='white', lw=0.6, label=f'Consistent, n = {ok.sum()}', zorder=3)
+ax.scatter(d.qs_calc[rec], d.qs_rep[rec], s=22, marker='s', c=ORANGE, ec='white', lw=0.6, label=f'Reciprocal entry, n = {rec.sum()}', zorder=4)
+ax.scatter(d.qs_calc[oth], d.qs_rep[oth], s=26, marker='^', c=VIOLET, ec='white', lw=0.6, label=f'Other mismatch, n = {oth.sum()}', zorder=4)
 ax.set_xscale('log'); ax.set_yscale('log'); ax.set_xlim(0.07, 12); ax.set_ylim(0.07, 12)
 ax.set_xlabel('Recomputed Q/s, l s$^{-1}$ m$^{-1}$'); ax.set_ylabel('Reported Q/s, l s$^{-1}$ m$^{-1}$')
 ax.legend(loc='upper left', fontsize=6.6, handlelength=1.6, frameon=True, facecolor='white', edgecolor='none', framealpha=0.9)
@@ -55,17 +55,17 @@ fig.savefig(os.path.join(FIG, 'fig2_capacity.png'), dpi=600, bbox_inches='tight'
 
 # ---------- Figure 3: pump-well compatibility map ----------
 p = pd.read_csv(os.path.join(OUT, 'pump_well.csv'))
-p['cls'] = np.where(p.subm < 3, 'sub', np.where(p.util > 1, 'yield', np.where(p.reserve < 28.24, 'head', 'ok')))
+p['cls'] = np.where(p.subm < 3, 'sub', np.where(p.util > 1, 'yield', np.where(p.reserve < 28, 'head', 'ok')))
 g = p.groupby(['util', 'reserve', 'cls']).size().reset_index(name='n')
 fig, ax = plt.subplots(figsize=(3.4, 3.0)); style(ax)
 spec = {'ok': (BLUE, 'o', 'No flag'), 'yield': (ORANGE, 's', 'R8: Q$_n$ > passport yield'),
-        'head': (VIOLET, '^', 'R9: head reserve < 28.24 m'), 'sub': (RED, 'D', 'R6: submergence < 3 m')}
+        'head': (VIOLET, '^', 'R9: head reserve < 28 m'), 'sub': (RED, 'D', 'R6: submergence < 3 m')}
 for k, (c, m, lab) in spec.items():
     s = g[g.cls == k]
-    ax.scatter(s.util, s.reserve, s=12 + 9 * s.n, c=c, marker=m, ec='white', lw=0.6, label=f'{lab} ({int(s.n.sum())})', zorder=3)
+    ax.scatter(s.util, s.reserve, s=12 + 9 * s.n, c=c, marker=m, ec='white', lw=0.6, label=f'{lab}, n = {int(s.n.sum())}', zorder=3)
 for r in g[g.n >= 3].itertuples():
     ax.annotate(f'n={r.n}', (r.util, r.reserve), xytext=(5, 4), textcoords='offset points', fontsize=6.4, color=TXT)
-ax.axvline(1, color=TXT2, lw=0.7, ls='--'); ax.axhline(28.24, color=TXT2, lw=0.7, ls='--')
+ax.axvline(1, color=TXT2, lw=0.7, ls='--'); ax.axhline(28, color=TXT2, lw=0.7, ls='--')
 ax.set_xscale('log'); ax.set_xlim(0.05, 3.5); ax.set_ylim(0, 140)
 ax.set_xticks([0.1, 0.2, 0.5, 1, 2]); ax.set_xticklabels(['0.1', '0.2', '0.5', '1', '2'])
 ax.set_xlabel('Pump nominal flow / passport yield, Q$_n$/Q'); ax.set_ylabel('Head reserve H$_n$ − h$_d$, m')

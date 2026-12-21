@@ -14,7 +14,7 @@ import pandas as pd
 TOL_QS = 0.15        # relative tolerance for specific-capacity identity
 TOL_LEN = 0.5        # m, tolerance for level / screen-length balances
 MIN_SUBM = 3.0       # m, minimum pump submergence below dynamic level
-H_DELIVERY = 28.24   # m, inlet of a typical elevated (Rozhnovsky) tank above ground, measured on site
+H_DELIVERY = 28.0    # m, tank-inlet height above ground measured at a typical elevated tank (28.24 m), rounded
 LOGAN = 1.22         # T = 1.22 Q/s  (Q in m3/d, s in m, T in m2/d)
 
 def load(path):

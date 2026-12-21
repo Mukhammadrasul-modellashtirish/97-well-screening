@@ -112,7 +112,7 @@ synth = {}
 for k in DET:
     tp, fp, fn = (np.array(stats[k][x], float) for x in ('tp', 'fp', 'fn'))
     prec = np.where(tp + fp > 0, tp / np.maximum(tp + fp, 1), np.nan); rec = tp / np.maximum(tp + fn, 1)
-    synth[k] = dict(precision=ci(prec[~np.isnan(prec)]) if (~np.isnan(prec)).any() else None, recall=ci(rec),
+    synth[k] = dict(no_flag_replicates=int((tp + fp == 0).sum()), precision=ci(prec[~np.isnan(prec)]) if (~np.isnan(prec)).any() else None, recall=ci(rec),
                     recall_by_type={t: by_type[k][t][0] / max(by_type[k][t][1], 1) for t in ERR})
 
 # ---------- threshold sensitivity ----------
@@ -123,9 +123,9 @@ pc.TOL_QS = 0.15
 for dm in (1.0, 3.0, 5.0, 10.0):
     pc.MIN_SUBM = dm; rr, _ = pc.rules(df); sens['dmin'][dm] = int(rr.R6_submergence.sum())
 pc.MIN_SUBM = 3.0
-for hd_ in (20.0, 25.0, 28.24, 30.0, 35.0):
+for hd_ in (20.0, 25.0, 28.0, 30.0, 35.0):
     pc.H_DELIVERY = hd_; rr, _ = pc.rules(df); sens['hdel'][hd_] = int(rr.R9_head_reserve.sum())
-pc.H_DELIVERY = 28.24
+pc.H_DELIVERY = 28.0
 
 res = dict(real=real_tab, synth=synth, sens=sens, B=B, error_rate=0.2, error_types=ERR,
            learned_coef=[float(x) for x in learned(real[:, 0], real[:, 1], real[:, 2])[1]])
